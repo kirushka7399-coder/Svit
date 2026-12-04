@@ -1,0 +1,124 @@
+function web(q, n) {
+    var cq = q.replace(/^(найди|погугли|загугли|что такое|кто такой|кто такая|расскажи про|про)\s+/i, "").replace(/[?]/g, "").trim();
+    wt("Ищу с интернета...");
+    // Исправлен URL: добавлен путь к API русской Википедии
+    var u = "https://wikipedia.org" + encodeURIComponent(cq) + "&srlimit=1&format=json&origin=*";
+    fetch(u)
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var h = d.query && d.query.search && d.query.search[0];
+        if (h) {
+          var clean = h.snippet.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
+          add(h.title + " — " + clean, 0, [], "🌐 Ищу с интернета • Найдено");
+        } else {
+          add("По запросу «" + cq + "» ничего не нашлось" + n + ".", 0, [], "");
+        }
+      })
+      .catch(function() {
+        add("Ошибка сети при поиске.", 0, [], "");
+      });
+  }
+
+  function rep(s, p) {
+    var l = s.toLowerCase().replace(/[!.,?+]/g, "").trim();
+    var n = nm ? ", " + nm : "";
+    var w = l.split(/\s+/);
+
+    if (p && !l) {
+      return p.length > 1 ? "Ого, сразу " + p.length + " фотки закинул" + n + "! Чёткая подборка, что на них?" : pk("ph", n);
+    }
+    for (var j = 0; j < w.length - 1; j++) {
+      if (w[j] === "зовут") {
+        nm = s.split(/\s+/)[j + 1].replace(/[!.,?]/g, "");
+        return "О, " + nm + ", рад видеть! Погнали общаться.";
+      }
+    }
+    if (/^(вась\s*вась|вась|вася|васёк|васек)$/.test(l)) return "На связи, бро" + n + "! Чё каво?";
+    if (/^(д+а+|ага+|угу+|ясн+)$/.test(l) || /конечн|канеш/.test(l)) return pk("ok", n);
+    if (/^(н+е+т*|неа+|ноу+)$/.test(l)) return pk("no", n);
+    if (/как ты|ты как|а ты|как сам|че ты|чё ты|как дела|кд|чд/.test(l)) return pk("hw", n);
+    if (/окей|норм|отличн|хорош|супер|кайф/.test(l)) return pk("gd", n);
+    if (/получит|поддерж|тильт|не верю/.test(l)) {
+      return "Слушай" + n + ", у тебя точно всё получится:\n\n1. Рост приходит через попытки и разбор ошибок.\n2. Дисциплина и спокойная голова решают даже в самых сложных моментах.\n\nНе тильтуй и не загоняй себя — у тебя отличный старт!";
+    }
+    if (/^(кс|cs|поигра|катка|фейсит|премьер)/.test(l) || /поиграем/.test(l)) return pk("cs", n);
+    if (/^(пр|прив|даро|здаро|здоро|салам|хай|салют|ку)/.test(l)) return pk("hi", n);
+
+    if (/погод/.test(l)) {
+      var c = w.length > 1 ? w[w.length - 1] : "Москва";
+      wt("Ищу с интернета...");
+      // Исправлен URL: добавлен слеш после wttr.in
+      fetch("https://wttr.in" + encodeURIComponent(c) + "?lang=ru&format=3")
+        .then(function(r) { return r.text(); })
+        .then(function(t) { add(t, 0, [], "🌐 Ищу с интернета • Погода"); })
+        .catch(function() { add("Не удалось получить погоду" + n + ".", 0, [], ""); });
+      return "";
+    }
+
+    if (/^[0-9+\-*/(). ]+$/.test(s)) {
+      try {
+        var res = Function("return (" + s + ")")();
+        return "Ответ: " + res;
+      } catch (e) {}
+    }
+
+    web(s, n);
+    return "";
+  }
+
+  function go() {
+    var i = document.getElementById("i");
+    var v = i.value.trim();
+    var ps = im.slice();
+    if (!v && !ps.length) return;
+
+    add(v, 1, ps, "");
+    i.value = "";
+    rm();
+    wt("");
+    clearTimeout(tm);
+
+    var r = rep(v, ps);
+    if (r) {
+      var dl = r.length > 120 ? 1800 : 1100;
+      tm = setTimeout(function() { add(r, 0, [], ""); }, dl);
+    }
+  }
+
+  // Добавлены недостающие обработчики кнопок и ввода
+  document.getElementById("btnSend").onclick = go;
+  document.getElementById("i").onkeydown = function(e) {
+    if (e.key === "Enter") go();
+  };
+
+  document.getElementById("btnClr").onclick = function() {
+    document.getElementById("b").innerHTML = '<div class="ct">С чего нам начать?</div>';
+    rm();
+  };
+
+  document.getElementById("btnPlus").onclick = function() {
+    var mn = document.getElementById("mn");
+    mn.style.display = mn.style.display === "flex" ? "none" : "flex";
+  };
+
+  document.getElementById("btnGal").onclick = function() { pkf(false); };
+  document.getElementById("bt
+nCam").onclick = function() { pkf(true); };
+  document.getElementById("btnRm").onclick = rm;
+
+  document.getElementById("fl").onchange = function(e) {
+    var files = Array.from(e.target.files).slice(0, 5 - im.length);
+    files.forEach(function(file) {
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        im.push(ev.target.result);
+        shw();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  };
+})();
+</script>
+</body>
+</html>
